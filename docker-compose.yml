@@ -1,0 +1,71 @@
+# LaciToko — Docker Compose (dasar). Port tidak dipublikasikan di sini:
+#  - Pengembangan/lokal : docker-compose.override.yml (otomatis dimuat) membuka http://localhost:8080
+#  - Produksi (HTTPS)   : docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+x-api-env: &api-env
+  APP_ENV: ${APP_ENV:-production}
+  APP_KEY: ${APP_KEY:?Isi APP_KEY di .env (openssl rand -hex 32)}
+  DB_HOST: db
+  DB_PORT: "3306"
+  DB_NAME: ${DB_NAME:-lacitoko}
+  DB_USER: ${DB_USER:-lacitoko}
+  DB_PASS: ${DB_PASSWORD:?Isi DB_PASSWORD di .env}
+  UPLOAD_DIR: /var/www/storage/uploads
+  ORDER_EXPIRY_HOURS: ${ORDER_EXPIRY_HOURS:-24}
+  TZ: ${TZ:-Asia/Jakarta}
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-lacitoko}
+      MYSQL_USER: ${DB_USER:-lacitoko}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Isi DB_PASSWORD di .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Isi DB_ROOT_PASSWORD di .env}
+      TZ: ${TZ:-Asia/Jakarta}
+    volumes:
+      - dbdata:/var/lib/mysql
+      - ./docker/mysql.cnf:/etc/mysql/conf.d/laci.cnf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  migrate:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    command: ["php", "bin/migrate.php"]
+    environment: *api-env
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    restart: unless-stopped
+    environment: *api-env
+    volumes:
+      - uploads:/var/www/storage/uploads
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  scheduler:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    restart: unless-stopped
+    command: ["sh", "-c", "while true; do php bin/expire-orders.php; sleep 1800; done"]
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    build: { context: ., dockerfile: docker/web.Dockerfile }
+    restart: unless-stopped
+    volumes:
+      - uploads:/var/www/uploads:ro
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  dbdata:
+  uploads:

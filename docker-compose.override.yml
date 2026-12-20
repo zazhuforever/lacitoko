@@ -1,0 +1,5 @@
+# Dimuat otomatis oleh `docker compose up` (mode lokal). Tidak dipakai bila Anda memilih -f eksplisit.
+services:
+  web:
+    ports:
+      - "8080:80"
