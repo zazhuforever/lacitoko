@@ -18,6 +18,5 @@ chmod 0750 "$UPLOAD_DIR/private" /var/www/storage/sessions
 
 cd /var/www/backend
 php bin/migrate.php
-php bin/fix-upload-permissions.php
 
 exec /usr/bin/supervisord -c /etc/supervisord.conf
