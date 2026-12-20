@@ -1,4 +1,5 @@
 .env
+.env.*
 backups/*
 !backups/.gitkeep
 **/node_modules
