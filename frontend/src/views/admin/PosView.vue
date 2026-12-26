@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MoneyInput from '../../components/MoneyInput.vue'
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import ReceiptModal from '../../components/ReceiptModal.vue'
 import { ApiError, get, post, qs } from '../../api'
@@ -24,7 +25,7 @@ const discount = ref('')
 const idempotencyKey = ref(newKey()) // dipakai ulang saat retry agar tidak terjadi transaksi ganda
 const submitting = ref(false)
 const receipt = ref<Receipt | null>(null)
-const storeName = ref('Jaya Mulya')
+const storeName = ref('LaciToko')
 const showScan = ref(false)
 const scanFeedback = ref('')
 const searchEl = ref<HTMLInputElement | null>(null)
@@ -114,12 +115,12 @@ async function checkout(): Promise<void> {
         <button class="btn-ghost shrink-0" data-testid="pos-scan" @click="scanFeedback = ''; showScan = true">📷 Scan</button>
         <select v-model="categoryId" class="input max-w-[11rem]" aria-label="Kategori"><option value="">Semua kategori</option><option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option></select>
       </div>
-      <p v-if="loading && !products.length" class="text-sm text-stone-500">Memuat produk…</p>
-      <p v-else-if="!products.length" class="card text-sm text-stone-500">Tidak ada produk ditemukan.</p>
+      <p v-if="loading && !products.length" class="text-sm text-slate-500">Memuat produk…</p>
+      <p v-else-if="!products.length" class="card text-sm text-slate-500">Tidak ada produk ditemukan.</p>
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <article v-for="p in products" :key="p.id" class="card flex flex-col gap-2">
           <div class="flex items-start gap-2"><img v-if="fileUrl(p.image_path)" :src="fileUrl(p.image_path)!" :alt="p.name" loading="lazy" class="h-12 w-12 shrink-0 rounded-lg object-cover" />
-            <div v-else class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-lg text-stone-300">{{ p.name.charAt(0) }}</div>
+            <div v-else class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-lg text-slate-300">{{ p.name.charAt(0) }}</div>
             <h3 class="text-sm font-semibold leading-tight">{{ p.name }}</h3></div>
           <span v-if="!p.in_stock" class="w-fit rounded bg-red-100 px-2 text-xs text-red-700">Stok habis</span>
           <div class="mt-auto flex flex-wrap gap-1.5">
@@ -131,10 +132,10 @@ async function checkout(): Promise<void> {
 
     <aside class="card h-fit space-y-3 lg:sticky lg:top-4">
       <h2 class="font-semibold">Keranjang</h2>
-      <p v-if="!cart.length" class="text-sm text-stone-400">Pilih produk dan satuan untuk memulai transaksi.</p>
+      <p v-if="!cart.length" class="text-sm text-slate-400">Pilih produk dan satuan untuk memulai transaksi.</p>
       <ul class="divide-y">
         <li v-for="l in cart" :key="l.key" class="space-y-1 py-2 text-sm">
-          <div class="flex justify-between"><span>{{ l.name }} <span class="text-stone-400">({{ l.unit }})</span></span>
+          <div class="flex justify-between"><span>{{ l.name }} <span class="text-slate-400">({{ l.unit }})</span></span>
             <button class="text-red-600" :aria-label="`Hapus ${l.name}`" @click="remove(l.key)">✕</button></div>
           <div class="flex items-center justify-between gap-2">
             <input v-model="l.qty" class="input !w-24 !py-1" :class="!isValidQty(l.qty) && '!border-red-500'" inputmode="decimal" :aria-label="`Jumlah ${l.name}`" />
@@ -143,21 +144,21 @@ async function checkout(): Promise<void> {
         </li>
       </ul>
       <div v-if="cart.length" class="space-y-2 border-t pt-3 text-sm">
-        <div v-if="auth.can('sale.discount')"><label class="label" for="disc">Diskon (Rp)</label><input id="disc" v-model="discount" class="input" inputmode="numeric" /></div>
+        <div v-if="auth.can('sale.discount')"><label class="label" for="disc">Diskon (Rp)</label><MoneyInput id="disc" v-model="discount" class="input" /></div>
         <div class="flex justify-between"><span>Subtotal</span><span>{{ rupiah(subtotal) }}</span></div>
         <div v-if="disc" class="flex justify-between"><span>Diskon</span><span>-{{ rupiah(disc) }}</span></div>
         <div class="flex justify-between text-lg font-bold"><span>Total</span><span>{{ rupiah(payable) }}</span></div>
         <div><label class="label" for="m">Metode pembayaran</label>
           <select id="m" v-model="method" class="input"><option value="cash">Tunai</option><option value="qris">QRIS</option><option value="transfer">Transfer</option></select></div>
         <template v-if="method === 'cash'">
-          <div><label class="label" for="paid">Uang diterima (Rp)</label><input id="paid" v-model="paid" class="input" inputmode="numeric" /></div>
+          <div><label class="label" for="paid">Uang diterima (Rp)</label><MoneyInput id="paid" v-model="paid" class="input" /></div>
           <div class="flex flex-wrap gap-1.5">
             <button class="btn-ghost !px-2 !py-1 text-xs" @click="paid = String(payable)">Uang pas</button>
             <button v-for="n in [20000, 50000, 100000]" :key="n" class="btn-ghost !px-2 !py-1 text-xs" @click="paid = String(n)">{{ rupiah(n) }}</button>
           </div>
           <div class="flex justify-between" :class="change < 0 ? 'text-red-600' : ''"><span>{{ change < 0 ? 'Kurang' : 'Kembalian' }}</span><b>{{ rupiah(Math.abs(change)) }}</b></div>
         </template>
-        <p class="text-xs text-stone-400">Harga final dihitung ulang oleh server.</p>
+        <p class="text-xs text-slate-400">Harga final dihitung ulang oleh server.</p>
         <button class="btn-primary w-full" :disabled="!canPay || submitting" @click="checkout">{{ submitting ? 'Menyimpan…' : 'Selesaikan transaksi' }}</button>
         <button class="btn-ghost w-full" :disabled="submitting" @click="cart = []">Kosongkan</button>
       </div>

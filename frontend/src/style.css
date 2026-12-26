@@ -3,27 +3,21 @@
 @tailwind utilities;
 
 @layer base {
-  h1, h2 { font-family: theme('fontFamily.display'); letter-spacing: -0.01em; }
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-krem font-sans text-arang antialiased; font-size: 16px; }
+  fieldset { min-width: 0; }
+  input[type="file"] { width: 100%; max-width: 100%; font-size: 13px; }
+  :focus-visible { outline: 2px solid theme('colors.brand.600'); outline-offset: 2px; }
 }
 
 @layer components {
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50; }
   .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700; }
-  .btn-ghost { @apply btn border border-stone-300 bg-white text-stone-700 hover:bg-stone-50; }
+  .btn-ghost { @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50; }
   .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
-  .input { @apply w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100; }
-  .card { @apply rounded-2xl border border-stone-200 bg-white p-4 shadow-sm; }
-  .label { @apply mb-1 block text-xs font-semibold text-stone-500; }
-  /* Garis kanopi merah-putih seperti di depan toko */
-  .awning-stripe { height: 6px; background: repeating-linear-gradient(90deg, #D92B2B 0 22px, #FFFFFF 22px 44px); }
-  /* Tepi bergelombang (scallop) kanopi */
-  .scallop-edge { height: 10px; background: radial-gradient(circle at 10px 0, #D92B2B 9.5px, transparent 10px) 0 0 / 20px 10px repeat-x; }
-  /* Kanopi bergelombang merah-krem di bawah header, seperti kanopi toko */
-  .awning-scallop { height: 14px; background: repeating-linear-gradient(90deg, #D92B2B 0 28px, #FFF4DC 28px 56px);
-    -webkit-mask: radial-gradient(circle at 14px 0, #000 13.5px, transparent 14px) 0 0 / 28px 14px repeat-x;
-            mask: radial-gradient(circle at 14px 0, #000 13.5px, transparent 14px) 0 0 / 28px 14px repeat-x; }
-  .hide-scroll { scrollbar-width: none; }
-  .hide-scroll::-webkit-scrollbar { display: none; }
+  .input { @apply w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100; }
+  .card { @apply rounded-2xl border border-krem-200 bg-white p-4 shadow-sm; }
+  .label { @apply mb-1 block text-xs font-medium text-slate-500; }
 }
 
 @media print {

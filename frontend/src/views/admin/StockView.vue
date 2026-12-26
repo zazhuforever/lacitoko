@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MoneyInput from '../../components/MoneyInput.vue'
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import ProductPicker from '../../components/ProductPicker.vue'
@@ -79,14 +80,14 @@ async function pickHistory(p: AdminProductRow): Promise<void> {
     <h1 class="text-xl font-bold">Stok & Pembelian</h1>
     <div class="flex gap-1 border-b text-sm">
       <button v-for="t in [['adjust', 'Penyesuaian stok'], ['purchase', 'Pembelian barang'], ['history', 'Riwayat pergerakan']] as const" :key="t[0]" class="px-3 py-2"
-              :class="tab === t[0] ? 'border-b-2 border-brand-600 font-semibold text-brand-700' : 'text-stone-500'" @click="tab = t[0]">{{ t[1] }}</button>
+              :class="tab === t[0] ? 'border-b-2 border-brand-600 font-semibold text-brand-700' : 'text-slate-500'" @click="tab = t[0]">{{ t[1] }}</button>
     </div>
 
     <form v-if="tab === 'adjust'" class="card space-y-3" @submit.prevent="adjust">
-      <p class="text-sm text-stone-500">Gunakan untuk <b>koreksi</b> stok (barang rusak, hilang, hasil hitung fisik). Setiap perubahan tercatat beserta alasannya.</p>
+      <p class="text-sm text-slate-500">Gunakan untuk <b>koreksi</b> stok (barang rusak, hilang, hasil hitung fisik). Setiap perubahan tercatat beserta alasannya.</p>
       <p class="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">Menambah stok karena <b>baru membeli barang</b>? Gunakan tab <button type="button" class="underline" @click="tab = 'purchase'">Pembelian barang</button> agar modal (HPP) ikut tercatat. Penyesuaian tidak mengubah modal.</p>
       <ProductPicker label="Produk" @pick="(p) => (adj.product = p)" />
-      <p v-if="adj.product" class="rounded-lg bg-stone-50 p-2 text-sm">Dipilih: <b>{{ adj.product.name }}</b> — stok sekarang {{ Number(adj.product.stock_base) }} {{ adj.product.base_unit }}</p>
+      <p v-if="adj.product" class="rounded-lg bg-slate-50 p-2 text-sm">Dipilih: <b>{{ adj.product.name }}</b> — stok sekarang {{ Number(adj.product.stock_base) }} {{ adj.product.base_unit }}</p>
       <div class="grid gap-3 sm:grid-cols-2">
         <div><label class="label" for="dl">Selisih ({{ adj.product?.base_unit ?? 'satuan dasar' }}), minus untuk mengurangi</label><input id="dl" v-model="adj.delta" class="input" inputmode="decimal" placeholder="-5 atau 10" /></div>
         <div><label class="label" for="rs">Alasan (wajib)</label><input id="rs" v-model="adj.reason" class="input" placeholder="mis. barang kedaluwarsa" /></div>
@@ -95,7 +96,7 @@ async function pickHistory(p: AdminProductRow): Promise<void> {
     </form>
 
     <template v-if="tab === 'purchase'">
-      <p v-if="!auth.can('purchase.manage')" class="card text-sm text-stone-500">Anda tidak memiliki izin mengelola pembelian.</p>
+      <p v-if="!auth.can('purchase.manage')" class="card text-sm text-slate-500">Anda tidak memiliki izin mengelola pembelian.</p>
       <form v-else class="card space-y-3" @submit.prevent="savePurchase">
         <div class="grid gap-3 sm:grid-cols-3">
           <div><label class="label" for="sp">Supplier</label><div class="flex gap-1"><select id="sp" v-model="buy.supplier_id" class="input"><option value="">Tanpa supplier</option><option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.name }}</option></select>
@@ -104,31 +105,31 @@ async function pickHistory(p: AdminProductRow): Promise<void> {
           <div><label class="label" for="nt">Catatan</label><input id="nt" v-model="buy.note" class="input" /></div>
         </div>
         <ProductPicker label="Tambah barang yang dibeli" @pick="addLine" />
-        <p v-if="!buy.lines.length" class="text-sm text-stone-400">Belum ada barang. Cari produk di atas untuk menambahkan.</p>
-        <div v-for="(l, i) in buy.lines" :key="l.product.id" class="grid items-end gap-2 rounded-lg bg-stone-50 p-2 sm:grid-cols-[1fr_8rem_9rem_auto]">
-          <div class="text-sm font-medium">{{ l.product.name }}<div class="text-xs font-normal text-stone-400">Modal per satuan: {{ unitCost(l) }}</div></div>
+        <p v-if="!buy.lines.length" class="text-sm text-slate-400">Belum ada barang. Cari produk di atas untuk menambahkan.</p>
+        <div v-for="(l, i) in buy.lines" :key="l.product.id" class="grid items-end gap-2 rounded-lg bg-slate-50 p-2 sm:grid-cols-[1fr_8rem_9rem_auto]">
+          <div class="text-sm font-medium">{{ l.product.name }}<div class="text-xs font-normal text-slate-400">Modal per satuan: {{ unitCost(l) }}</div></div>
           <div><label class="label">Jumlah ({{ l.product.base_unit }})</label><input v-model="l.qty" class="input" inputmode="decimal" required /></div>
-          <div><label class="label">Total harga beli (Rp)</label><input v-model="l.total" class="input" inputmode="numeric" required /></div>
+          <div><label class="label">Total harga beli (Rp)</label><MoneyInput v-model="l.total" class="input" required /></div>
           <button type="button" class="text-red-600" :aria-label="`Hapus ${l.product.name}`" @click="buy.lines.splice(i, 1)">✕</button>
         </div>
         <div class="flex items-center justify-between"><b>Total: {{ rupiah(buy.lines.reduce((s, l) => s + parseIntSafe(l.total), 0)) }}</b><button class="btn-primary" :disabled="busy || !buy.lines.length">Simpan pembelian</button></div>
-        <p class="text-xs text-stone-400">Pembelian stok masuk sebagai persediaan, bukan pengeluaran operasional; biayanya menjadi HPP saat barang terjual.</p>
+        <p class="text-xs text-slate-400">Pembelian stok masuk sebagai persediaan, bukan pengeluaran operasional; biayanya menjadi HPP saat barang terjual.</p>
       </form>
       <div v-if="auth.can('purchase.manage')" class="card"><h2 class="mb-2 text-sm font-semibold">Riwayat pembelian</h2>
-        <p v-if="!purchases.length" class="text-sm text-stone-400">Belum ada pembelian.</p>
+        <p v-if="!purchases.length" class="text-sm text-slate-400">Belum ada pembelian.</p>
         <ul class="divide-y text-sm"><li v-for="p in purchases" :key="p.id" class="flex justify-between py-1.5"><span>{{ p.purchased_at }} · {{ p.supplier ?? 'Tanpa supplier' }} · {{ p.item_count }} barang</span><b>{{ rupiah(p.total) }}</b></li></ul></div>
     </template>
 
     <div v-if="tab === 'history'" class="card space-y-3">
       <ProductPicker label="Pilih produk" @pick="pickHistory" />
-      <p v-if="!hist.product" class="text-sm text-stone-400">Pilih produk untuk melihat seluruh riwayat perubahan stoknya.</p>
+      <p v-if="!hist.product" class="text-sm text-slate-400">Pilih produk untuk melihat seluruh riwayat perubahan stoknya.</p>
       <template v-else>
         <h2 class="font-semibold">{{ hist.product.name }}</h2>
-        <p v-if="!hist.rows.length" class="text-sm text-stone-400">Belum ada pergerakan stok.</p>
+        <p v-if="!hist.rows.length" class="text-sm text-slate-400">Belum ada pergerakan stok.</p>
         <div class="overflow-x-auto"><table v-if="hist.rows.length" class="w-full text-left text-sm">
-          <thead class="text-xs text-stone-500"><tr><th class="p-1">Waktu</th><th class="p-1">Jenis</th><th class="p-1">Jumlah</th><th class="p-1">Saldo</th><th class="p-1">Keterangan</th></tr></thead>
+          <thead class="text-xs text-slate-500"><tr><th class="p-1">Waktu</th><th class="p-1">Jenis</th><th class="p-1">Jumlah</th><th class="p-1">Saldo</th><th class="p-1">Keterangan</th></tr></thead>
           <tbody class="divide-y"><tr v-for="m in hist.rows" :key="m.id"><td class="p-1">{{ dateTime(m.created_at) }}</td><td class="p-1">{{ typeNames[m.type] ?? m.type }}</td>
-            <td class="p-1" :class="Number(m.qty_base) < 0 ? 'text-red-600' : 'text-brand-600'">{{ Number(m.qty_base) > 0 ? '+' : '' }}{{ Number(m.qty_base) }}</td><td class="p-1">{{ Number(m.balance_after) }}</td><td class="p-1 text-stone-500">{{ m.reason ?? m.user_name ?? '' }}</td></tr></tbody></table></div>
+            <td class="p-1" :class="Number(m.qty_base) < 0 ? 'text-red-600' : 'text-brand-600'">{{ Number(m.qty_base) > 0 ? '+' : '' }}{{ Number(m.qty_base) }}</td><td class="p-1">{{ Number(m.balance_after) }}</td><td class="p-1 text-slate-500">{{ m.reason ?? m.user_name ?? '' }}</td></tr></tbody></table></div>
       </template>
     </div>
   </section>

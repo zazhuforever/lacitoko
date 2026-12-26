@@ -27,3 +27,12 @@ export const newKey = (): string => (crypto.randomUUID ? crypto.randomUUID() : '
 export const fileUrl = (path: string | null): string | null => (path ? '/uploads/' + path.replace(/^public\//, '') : null)
 
 export const dateTime = (s: string): string => new Date(s.replace(' ', 'T')).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+
+export const onlyDigits = (s: string): string => s.replace(/\D/g, '')
+
+/** "100000" -> "100.000". Nilai desimal dari server (mis. "5000.00") dibulatkan dulu. */
+export const groupDigits = (v: string | number): string => {
+  const s = String(v ?? '')
+  const digits = /^\d+\.\d+$/.test(s) ? String(Math.round(Number(s))) : onlyDigits(s)
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+}

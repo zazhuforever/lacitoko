@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { categoryLook } from '../categoryStyle'
+import CategoryIcon from './CategoryIcon.vue'
+import { HIDE_TOBACCO_PHOTOS, isTobacco } from '../brand'
 import { fileUrl, isValidQty, rupiah } from '../format'
 import type { ShopProduct, ShopUnit } from '../types'
 
@@ -10,24 +11,30 @@ const unitId = ref(props.product.units.find((u) => u.available)?.id ?? props.pro
 const qty = ref('1')
 const unit = computed(() => props.product.units.find((u) => u.id === unitId.value))
 const ok = computed(() => !!unit.value?.available && isValidQty(qty.value))
+function step(d: number): void {
+  const n = Math.round(((parseFloat(qty.value) || 0) + d) * 1000) / 1000
+  qty.value = String(n > 0 ? n : 1)
+}
+const tobacco = computed(() => isTobacco(props.product.category_name))
+const photo = computed(() => (tobacco.value && HIDE_TOBACCO_PHOTOS ? null : fileUrl(props.product.image_path)))
 </script>
 
 <template>
-  <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" role="dialog" aria-modal="true" @click.self="emit('close')">
-    <div class="max-h-[92vh] w-full max-w-lg overflow-auto rounded-t-3xl bg-white sm:rounded-3xl">
-      <div class="awning-stripe" aria-hidden="true"></div>
-      <div class="p-4">
-        <div class="flex items-start justify-between gap-3"><h2 class="text-xl font-extrabold leading-tight text-stone-800">{{ product.name }}</h2><button class="rounded-full bg-stone-100 px-2.5 py-1 text-stone-500 hover:bg-stone-200" aria-label="Tutup" @click="emit('close')">✕</button></div>
-        <p v-if="product.category_name" class="mt-1 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold text-stone-600" :class="categoryLook(product.category_name).tint"><span>{{ categoryLook(product.category_name).icon }}</span>{{ product.category_name }}</p>
-        <img v-if="fileUrl(product.image_path)" :src="fileUrl(product.image_path)!" :alt="product.name" class="my-3 max-h-64 w-full rounded-2xl object-cover" />
-        <p v-if="product.description" class="my-2 text-sm text-stone-600">{{ product.description }}</p>
-        <fieldset class="my-3 space-y-1.5"><legend class="label">Pilih satuan</legend>
-          <label v-for="u in product.units" :key="u.id" class="flex cursor-pointer items-center gap-2 rounded-xl border p-2.5 text-sm transition" :class="[!u.available && 'opacity-50', u.id === unitId ? 'border-brand-600 bg-brand-50 ring-1 ring-brand-600' : 'border-stone-200']">
-            <input v-model="unitId" type="radio" class="accent-brand-600" :value="u.id" :disabled="!u.available" /><span class="flex-1 font-semibold">{{ u.name }}</span><b class="text-brand-700">{{ rupiah(u.price) }}</b><span v-if="!u.available" class="text-xs font-semibold text-awning-600">Habis</span></label></fieldset>
-        <div class="flex items-end gap-2"><div class="w-28"><label class="label" for="pq">Jumlah</label><input id="pq" v-model="qty" class="input" inputmode="decimal" /></div>
-          <button class="btn-primary flex-1 !py-2.5" :disabled="!ok" @click="unit && emit('add', unit, parseFloat(qty))">Tambah ke keranjang</button></div>
-        <p v-if="!isValidQty(qty)" class="mt-1 text-xs text-red-600">Jumlah tidak valid (maksimal 3 angka di belakang koma).</p>
-      </div>
+  <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" role="dialog" aria-modal="true" :aria-label="product.name">
+    <div class="max-h-[92vh] w-full max-w-lg overflow-auto rounded-t-3xl bg-white p-5 sm:rounded-3xl">
+      <div class="flex items-start justify-between gap-3"><h2 class="text-xl font-extrabold leading-tight text-brand-900">{{ product.name }}</h2><button class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-krem text-lg" aria-label="Tutup" @click="emit('close')">✕</button></div>
+      <p v-if="product.category_name" class="mt-1 text-xs font-bold text-arang/50">{{ product.category_name }}<span v-if="tobacco" class="ml-2 rounded-full bg-arang px-2 py-0.5 text-white">18+</span></p>
+      <div class="my-3 flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-brand-50">
+        <img v-if="photo" :src="photo" :alt="product.name" class="h-full w-full object-cover" /><CategoryIcon v-else :name="product.category_name" class="h-20 w-20 text-brand-300" /></div>
+      <p v-if="product.description" class="mb-3 text-sm text-arang/80">{{ product.description }}</p>
+      <fieldset class="space-y-2"><legend class="label">Pilih satuan</legend>
+        <div role="radiogroup" class="flex flex-wrap gap-2">
+          <button v-for="u in product.units" :key="u.id" type="button" role="radio" :aria-checked="u.id === unitId" :disabled="!u.available" class="rounded-2xl border px-3 py-2 text-left text-sm font-bold transition disabled:opacity-40"
+                  :class="u.id === unitId ? 'border-brand-600 bg-brand-600 text-white' : 'border-krem-200 bg-krem'" @click="unitId = u.id">{{ u.name }}<span class="block text-xs font-semibold" :class="u.id === unitId ? 'text-white/85' : 'text-brand-700'">{{ u.available ? rupiah(u.price) : 'Habis' }}</span></button></div></fieldset>
+      <div class="mt-4 flex items-end gap-3"><div><label class="label" for="pq">Jumlah</label>
+          <div class="flex items-center rounded-xl border border-slate-300"><button type="button" class="grid h-10 w-9 shrink-0 place-items-center text-lg font-bold text-brand-700 disabled:opacity-30" aria-label="Kurangi jumlah" :disabled="(parseFloat(qty) || 0) <= 1" @click="step(-1)">−</button><input id="pq" v-model="qty" class="h-10 w-12 bg-transparent text-center text-base focus:outline-none" inputmode="decimal" /><button type="button" class="grid h-10 w-9 shrink-0 place-items-center text-lg font-bold text-brand-700 disabled:opacity-30" aria-label="Tambah jumlah" @click="step(1)">+</button></div></div>
+        <button class="btn-primary flex-1 !py-3 text-base" :disabled="!ok" @click="unit && emit('add', unit, parseFloat(qty))">Tambah ke keranjang</button></div>
+      <p v-if="!isValidQty(qty)" class="mt-1 text-xs text-cabai-600">Jumlah tidak valid (maksimal 3 angka di belakang koma).</p>
     </div>
   </div>
 </template>

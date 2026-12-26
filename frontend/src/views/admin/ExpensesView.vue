@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MoneyInput from '../../components/MoneyInput.vue'
 import { onMounted, reactive, ref, watch } from 'vue'
 import PeriodPicker from '../../components/PeriodPicker.vue'
 import { del, get, post } from '../../api'
@@ -53,14 +54,14 @@ async function remove(e: ExpenseRow): Promise<void> {
     <div class="flex flex-wrap items-end justify-between gap-2"><h1 class="text-xl font-bold">Pengeluaran operasional</h1><PeriodPicker v-model="p" /></div>
     <form class="card grid gap-3 sm:grid-cols-5" @submit.prevent="add">
       <div class="sm:col-span-2"><label class="label" for="ec">Kategori</label><div class="flex gap-1"><select id="ec" v-model="f.category_id" class="input"><option value="">Tanpa kategori</option><option v-for="c in cats" :key="c.id" :value="c.id">{{ c.name }}</option></select><button type="button" class="btn-ghost" aria-label="Kategori baru" @click="newCat">+</button></div></div>
-      <div><label class="label" for="ea">Nominal (Rp)</label><input id="ea" v-model="f.amount" class="input" inputmode="numeric" required /></div>
+      <div><label class="label" for="ea">Nominal (Rp)</label><MoneyInput id="ea" v-model="f.amount" class="input" required /></div>
       <div><label class="label" for="ed">Tanggal</label><input id="ed" v-model="f.date" type="date" class="input" required /></div>
       <div><label class="label" for="en">Catatan</label><input id="en" v-model="f.note" class="input" /></div>
-      <div class="sm:col-span-5"><button class="btn-primary" :disabled="busy">Tambah pengeluaran</button> <span class="ml-2 text-xs text-stone-400">Belanja stok barang dagangan dicatat di menu Stok & Pembelian, bukan di sini.</span></div>
+      <div class="sm:col-span-5"><button class="btn-primary" :disabled="busy">Tambah pengeluaran</button> <span class="ml-2 text-xs text-slate-400">Belanja stok barang dagangan dicatat di menu Stok & Pembelian, bukan di sini.</span></div>
     </form>
     <div class="card"><div class="mb-2 flex justify-between text-sm"><b>Daftar pengeluaran</b><span>Total: <b>{{ rupiah(total) }}</b></span></div>
-      <p v-if="!items.length" class="text-sm text-stone-400">Belum ada pengeluaran pada periode ini.</p>
-      <ul class="divide-y text-sm"><li v-for="e in items" :key="e.id" class="flex items-center gap-2 py-2"><span class="w-24 shrink-0 text-xs text-stone-500">{{ e.spent_at }}</span>
-        <span class="flex-1">{{ e.category ?? 'Tanpa kategori' }}<span v-if="e.note" class="text-stone-400"> — {{ e.note }}</span></span><b>{{ rupiah(e.amount) }}</b><button class="text-red-600" :aria-label="`Hapus ${e.category ?? ''}`" @click="remove(e)">✕</button></li></ul></div>
+      <p v-if="!items.length" class="text-sm text-slate-400">Belum ada pengeluaran pada periode ini.</p>
+      <ul class="divide-y text-sm"><li v-for="e in items" :key="e.id" class="flex items-center gap-2 py-2"><span class="w-24 shrink-0 text-xs text-slate-500">{{ e.spent_at }}</span>
+        <span class="flex-1">{{ e.category ?? 'Tanpa kategori' }}<span v-if="e.note" class="text-slate-400"> — {{ e.note }}</span></span><b>{{ rupiah(e.amount) }}</b><button class="text-red-600" :aria-label="`Hapus ${e.category ?? ''}`" @click="remove(e)">✕</button></li></ul></div>
   </section>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shrinkImage } from '../imageResize'
+import MoneyInput from './MoneyInput.vue'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { del, get, patch, post, put } from '../api'
@@ -101,7 +101,7 @@ async function applyRules(unitId: number, u: UnitForm): Promise<void> {
 }
 async function uploadPhoto(id: number): Promise<void> {
   if (!photo.value) return
-  const fd = new FormData(); fd.append('file', await shrinkImage(photo.value, 1200))
+  const fd = new FormData(); fd.append('file', photo.value)
   try { await post(`/api/uploads/products/${id}`, fd) } catch (e) { ui.error('Produk tersimpan, tetapi foto gagal diunggah: ' + (e instanceof Error ? e.message : '')) }
 }
 
@@ -141,52 +141,52 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <div class="fixed inset-0 z-50 overflow-auto bg-black/40 p-4" role="dialog" aria-modal="true">
-    <form class="card mx-auto w-full max-w-3xl space-y-4" @submit.prevent="save">
-      <div class="flex justify-between"><h2 class="text-lg font-semibold">{{ editing ? 'Ubah produk' : 'Produk baru' }}</h2><button type="button" class="text-stone-500" aria-label="Tutup" @click="emit('close')">✕</button></div>
+  <div class="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-black/40 p-2 sm:p-4" role="dialog" aria-modal="true">
+    <form class="card mx-auto w-full min-w-0 max-w-3xl space-y-4 !p-3 sm:!p-4" @submit.prevent="save">
+      <div class="flex justify-between"><h2 class="text-lg font-semibold">{{ editing ? 'Ubah produk' : 'Produk baru' }}</h2><button type="button" class="text-slate-500" aria-label="Tutup" @click="emit('close')">✕</button></div>
 
       <fieldset class="space-y-3 rounded-lg border p-3"><legend class="px-1 text-sm font-semibold">1 · Identitas produk</legend>
         <div class="grid gap-3 sm:grid-cols-2">
           <div class="sm:col-span-2"><label class="label" for="nm">Nama produk</label><input id="nm" v-model="f.name" class="input" required /></div>
           <div><label class="label" for="bc">Barcode (dari kemasan)</label>
-            <div class="flex gap-1"><input id="bc" v-model="f.barcode" class="input" inputmode="numeric" placeholder="Ketik, scan alat, atau kamera →" /><button type="button" class="btn-ghost shrink-0" data-testid="scan-barcode" @click="showScan = true">📷 Scan</button></div>
-            <p class="mt-1 text-xs text-stone-400">Kasir dapat menambah barang ini hanya dengan memindai barcode.</p></div>
-          <div><label class="label" for="sku">SKU / kode internal <span class="text-stone-400">(opsional)</span></label><input id="sku" v-model="f.sku" class="input" :disabled="editing" placeholder="Kosongkan = dibuat otomatis" />
-            <p v-if="editing" class="mt-1 text-xs text-stone-400">SKU tidak dapat diubah setelah produk dibuat.</p></div>
+            <div class="flex gap-1"><input id="bc" v-model="f.barcode" class="input flex-1" inputmode="numeric" placeholder="Ketik atau scan" /><button type="button" class="btn-ghost shrink-0" data-testid="scan-barcode" @click="showScan = true">📷 Scan</button></div>
+            <p class="mt-1 text-xs text-slate-400">Kasir dapat menambah barang ini hanya dengan memindai barcode.</p></div>
+          <div><label class="label" for="sku">SKU / kode internal <span class="text-slate-400">(opsional)</span></label><input id="sku" v-model="f.sku" class="input" :disabled="editing" placeholder="Kosongkan = dibuat otomatis" />
+            <p v-if="editing" class="mt-1 text-xs text-slate-400">SKU tidak dapat diubah setelah produk dibuat.</p></div>
           <div><label class="label" for="ct">Kategori</label><select id="ct" v-model="f.category_id" class="input"><option value="">Tanpa kategori</option><option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option></select></div>
           <div><label class="label" for="bu">Satuan dasar stok (mis. gram, pcs, ml)</label><input id="bu" v-model="f.base_unit" class="input" :disabled="editing" required /></div>
           <div class="sm:col-span-2"><label class="label" for="ds">Deskripsi (tampil di toko online)</label><textarea id="ds" v-model="f.description" class="input" rows="2" /></div>
         </div>
-        <div class="flex items-center gap-3"><img v-if="photoUrl || fileUrl(currentImage)" :src="photoUrl ?? fileUrl(currentImage)!" alt="Foto produk" class="h-20 w-20 rounded-lg border object-cover" />
-          <div v-else class="flex h-20 w-20 items-center justify-center rounded-lg border bg-stone-50 text-xs text-stone-400">Belum ada foto</div>
-          <div class="flex-1"><label class="label" for="img">Foto produk (JPG/PNG/WebP, maks 5 MB)</label><input id="img" type="file" accept="image/jpeg,image/png,image/webp" data-testid="photo-input" @change="pickPhoto" />
+        <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center"><img v-if="photoUrl || fileUrl(currentImage)" :src="photoUrl ?? fileUrl(currentImage)!" alt="Foto produk" class="h-20 w-20 rounded-lg border object-cover" />
+          <div v-else class="flex h-20 w-20 items-center justify-center rounded-lg border bg-slate-50 text-xs text-slate-400">Belum ada foto</div>
+          <div class="w-full min-w-0 sm:flex-1"><label class="label" for="img">Foto produk (JPG/PNG/WebP, maks 5 MB)</label><input id="img" type="file" accept="image/jpeg,image/png,image/webp" data-testid="photo-input" @change="pickPhoto" />
             <p v-if="photo" class="mt-1 text-xs text-brand-700">Foto akan diunggah saat Anda menekan Simpan.</p></div></div>
         <label v-if="editing" class="flex items-center gap-2 text-sm"><input v-model="f.is_active" type="checkbox" /> Produk aktif (tampil di kasir dan toko online)</label>
       </fieldset>
 
       <fieldset class="space-y-3 rounded-lg border p-3"><legend class="px-1 text-sm font-semibold">2 · Harga jual & modal</legend>
-        <div class="rounded-lg bg-stone-50 p-2 text-xs text-stone-600">
+        <div class="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">
           <b>Harga jual</b> = yang dibayar pembeli. <b>Modal (HPP)</b> = harga beli barang tersebut. <b>Untung per satuan</b> = harga jual − modal (dihitung otomatis).
           <b>Laba bersih</b> toko = untung semua penjualan − biaya operasional (lihat menu Laporan).
         </div>
         <div v-if="costKnown" class="grid gap-3 sm:grid-cols-2">
-          <div><label class="label" for="cm">Harga modal per “{{ mainUnit?.name || 'satuan utama' }}” (Rp)</label><input id="cm" v-model="costMain" class="input" inputmode="decimal" placeholder="mis. 12000" data-testid="cost-main" /></div>
+          <div><label class="label" for="cm">Harga modal per “{{ mainUnit?.name || 'satuan utama' }}” (Rp)</label><MoneyInput id="cm" v-model="costMain" class="input" placeholder="mis. 12.000" data-testid="cost-main" /></div>
           <div v-if="editing && costMain !== costOrig && cpb !== null"><label class="label" for="cr">Alasan mengubah modal (wajib)</label><input id="cr" v-model="costReason" class="input" placeholder="mis. kenaikan harga supplier" /></div>
         </div>
-        <p class="text-xs text-stone-500">“Isi” = jumlah satuan dasar ({{ f.base_unit || '…' }}) dalam satu satuan jual. Stok selalu berkurang dalam satuan dasar; harga jual tiap satuan diatur manual.</p>
-        <div v-for="(u, i) in units" :key="i" class="space-y-2 rounded-lg bg-stone-50 p-2" data-testid="unit-row">
+        <p class="text-xs text-slate-500">“Isi” = jumlah satuan dasar ({{ f.base_unit || '…' }}) dalam satu satuan jual. Stok selalu berkurang dalam satuan dasar; harga jual tiap satuan diatur manual.</p>
+        <div v-for="(u, i) in units" :key="i" class="space-y-2 rounded-lg bg-slate-50 p-2" data-testid="unit-row">
           <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div class="col-span-2 sm:col-span-1"><label class="label">Nama satuan</label><input v-model="u.name" class="input" placeholder="mis. 1 kg / renteng" required /></div>
             <div><label class="label">Isi ({{ f.base_unit }})</label><input v-model="u.base_qty" class="input" inputmode="decimal" required /></div>
-            <div><label class="label">Harga jual (Rp)</label><input v-model="u.price" class="input" inputmode="numeric" required data-testid="unit-price" /></div>
-            <div class="flex items-end gap-2"><label class="flex items-center gap-1 text-xs"><input type="radio" name="def" :checked="u.is_default" @change="setDefault(i)" /> Satuan utama</label>
+            <div><label class="label">Harga jual (Rp)</label><MoneyInput v-model="u.price" class="input" required data-testid="unit-price" /></div>
+            <div class="col-span-2 flex items-center justify-between gap-2 sm:col-span-1 sm:items-end"><label class="flex items-center gap-1 text-xs"><input type="radio" name="def" :checked="u.is_default" @change="setDefault(i)" /> Satuan utama</label>
               <button v-if="units.length > 1" type="button" class="text-xs text-red-600" @click="removeUnit(i)">Hapus</button></div>
           </div>
-          <p v-if="calc(u)" class="text-xs" :class="calc(u)!.profit < 0 ? 'font-medium text-red-600' : 'text-stone-600'" data-testid="unit-calc">
+          <p v-if="calc(u)" class="text-xs" :class="calc(u)!.profit < 0 ? 'font-medium text-red-600' : 'text-slate-600'" data-testid="unit-calc">
             Modal ≈ {{ rupiah(calc(u)!.modal) }} · <b>{{ calc(u)!.profit < 0 ? 'RUGI' : 'Untung' }} {{ rupiah(Math.abs(calc(u)!.profit)) }}</b> per {{ u.name || 'satuan' }} ({{ calc(u)!.pct }}% dari harga jual)</p>
           <div v-for="(r, j) in u.rules" :key="j" class="flex flex-wrap items-center gap-2 text-sm">
-            <span>Beli ≥</span><input v-model="r.min_qty" class="input !w-20 !py-1" inputmode="decimal" /><span>harga</span><input v-model="r.price" class="input !w-28 !py-1" inputmode="numeric" />
-            <span class="text-stone-400">{{ r.price ? rupiah(parseIntSafe(r.price)) : '' }} / {{ u.name || 'satuan' }}</span><button type="button" class="text-red-600" @click="u.rules.splice(j, 1)">✕</button>
+            <span>Beli ≥</span><input v-model="r.min_qty" class="input !w-20 !py-1" inputmode="decimal" /><span>harga</span><MoneyInput v-model="r.price" class="input !w-28 !py-1" />
+            <span class="text-slate-400">{{ r.price ? rupiah(parseIntSafe(r.price)) : '' }} / {{ u.name || 'satuan' }}</span><button type="button" class="text-red-600" @click="u.rules.splice(j, 1)">✕</button>
           </div>
           <button type="button" class="text-xs text-brand-700" @click="u.rules.push({ min_qty: '', price: '' })">+ Harga bertingkat (jumlah minimum)</button>
         </div>
@@ -195,17 +195,17 @@ async function save(): Promise<void> {
 
       <fieldset class="space-y-3 rounded-lg border p-3"><legend class="px-1 text-sm font-semibold">3 · Stok</legend>
         <template v-if="!editing">
-          <p class="text-xs text-stone-500">Isi bila barang sudah ada di toko. Dicatat sebagai pembelian “Stok awal” sehingga modal ikut terhitung. Boleh dikosongkan dan diisi nanti lewat <b>Stok & Pembelian</b>.</p>
+          <p class="text-xs text-slate-500">Isi bila barang sudah ada di toko. Dicatat sebagai pembelian “Stok awal” sehingga modal ikut terhitung. Boleh dikosongkan dan diisi nanti lewat <b>Stok & Pembelian</b>.</p>
           <div class="grid gap-3 sm:grid-cols-3">
             <div><label class="label" for="oq">Jumlah stok awal</label><input id="oq" v-model="openQty" class="input" inputmode="decimal" placeholder="0" data-testid="open-qty" /></div>
             <div><label class="label" for="ou">Dalam satuan</label><select id="ou" v-model="openUnit" class="input"><option v-for="(u, i) in units" :key="i" :value="i">{{ u.name || `Satuan ${i + 1}` }}</option></select></div>
-            <div class="flex items-end text-xs text-stone-500"><span v-if="isValidQty(openQty) && units[openUnit] && isValidQty(units[openUnit].base_qty)">= {{ Number((parseFloat(openQty) * parseFloat(units[openUnit].base_qty)).toFixed(3)) }} {{ f.base_unit }}</span></div>
+            <div class="flex items-end text-xs text-slate-500"><span v-if="isValidQty(openQty) && units[openUnit] && isValidQty(units[openUnit].base_qty)">= {{ Number((parseFloat(openQty) * parseFloat(units[openUnit].base_qty)).toFixed(3)) }} {{ f.base_unit }}</span></div>
           </div>
         </template>
         <div v-else class="flex flex-wrap items-center gap-3 text-sm"><span>Stok saat ini: <b>{{ Number(stockNow) }} {{ f.base_unit }}</b></span>
           <button v-if="auth.can('stock.manage')" type="button" class="btn-ghost !py-1" @click="goStock">Ubah stok…</button></div>
         <div class="sm:w-1/2"><label class="label" for="ms">Peringatkan bila stok ≤ (satuan dasar)</label><input id="ms" v-model="f.min_stock_base" class="input" inputmode="decimal" />
-          <p class="mt-1 text-xs text-stone-400">Ini hanya <b>batas peringatan</b> “stok menipis”, bukan jumlah stok.</p></div>
+          <p class="mt-1 text-xs text-slate-400">Ini hanya <b>batas peringatan</b> “stok menipis”, bukan jumlah stok.</p></div>
       </fieldset>
 
       <div class="flex justify-end gap-2"><button type="button" class="btn-ghost" @click="emit('close')">Batal</button><button class="btn-primary" :disabled="busy" data-testid="save-product">{{ busy ? 'Menyimpan…' : 'Simpan' }}</button></div>
